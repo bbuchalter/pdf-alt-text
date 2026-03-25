@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Alt-Text Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' }</script>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script>
+    (function(){
+      var t = localStorage.getItem('theme');
+      if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    })();
+    </script>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen">
+    <header class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <h1 class="text-xl font-bold text-gray-900 dark:text-white">PDF Alt-Text Tool</h1>
+                <button onclick="app.toggleTheme()" id="theme-toggle" class="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" title="Toggle dark mode">
+                    <svg id="theme-icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0112.478 3.34a9.75 9.75 0 109.274 11.662z"/></svg>
+                    <svg id="theme-icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 19.5V21M4.219 4.219l1.061 1.061M17.72 17.72l1.06 1.06M3 12h1.5M19.5 12H21M4.219 19.781l1.061-1.061M17.72 6.28l1.06-1.06"/><circle cx="12" cy="12" r="4.5"/></svg>
+                </button>
+            </div>
+            <span class="text-sm text-gray-500 dark:text-gray-400">Accessibility for financial documents</span>
+        </div>
+    </header>
+
+    <main id="app" class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Screen 1: Upload -->
+        <div id="screen-upload" class="screen">
+            <div class="max-w-2xl mx-auto">
+                <!-- Privacy Disclosure -->
+                <div class="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded-lg p-4 mb-6">
+                    <div class="flex items-start gap-3">
+                        <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 6a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 6zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+                        </svg>
+                        <div>
+                            <h3 class="font-semibold text-amber-800 dark:text-amber-300">Privacy Notice</h3>
+                            <p class="text-sm text-amber-700 dark:text-amber-400 mt-1">This tool sends the full contents of your PDF (text and images) to Anthropic's Claude API for analysis using your API key. Do not upload confidential, sensitive, or privileged documents.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Key (required) -->
+                <div class="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                    <label for="api-key-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Anthropic API Key <span class="text-red-500">*</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="password" id="api-key-input" placeholder="sk-ant-..."
+                            class="flex-1 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="app.clearApiKey()" class="text-sm text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 px-2">Clear</button>
+                    </div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Stored only in your browser session and sent directly to Anthropic. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" class="text-blue-600 dark:text-blue-400 underline">console.anthropic.com</a>.</p>
+                </div>
+
+                <!-- Upload Zone -->
+                <div id="drop-zone"
+                    class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-12 text-center hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors cursor-pointer"
+                    onclick="document.getElementById('file-input').click()">
+                    <svg class="mx-auto w-12 h-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 48 48">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M24 32V16m0 0l-6 6m6-6l6 6M8 40h32a4 4 0 004-4V12a4 4 0 00-4-4H8a4 4 0 00-4 4v24a4 4 0 004 4z"/>
+                    </svg>
+                    <p class="text-lg font-medium text-gray-700 dark:text-gray-300">Drop your PDF here</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">or click to browse</p>
+                    <input type="file" id="file-input" accept=".pdf" class="hidden" onchange="app.handleFileSelect(event)">
+                </div>
+
+                <div id="upload-error" class="hidden mt-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-3 text-sm text-red-700 dark:text-red-400"></div>
+            </div>
+        </div>
+
+        <!-- Screen 2: Processing -->
+        <div id="screen-processing" class="screen hidden">
+            <div class="max-w-lg mx-auto text-center">
+                <div class="animate-spin w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+                <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-2" id="processing-title">Processing PDF...</h2>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4" id="processing-detail">Extracting images and text</p>
+                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div id="processing-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-2" id="processing-count"></p>
+            </div>
+        </div>
+
+        <!-- Screen 3: Review -->
+        <div id="screen-review" class="screen hidden">
+            <!-- Top progress bar -->
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100">Review Alt-Text</h2>
+                <div class="flex items-center gap-4">
+                    <span id="review-progress" class="text-sm text-gray-600 dark:text-gray-400"></span>
+                    <button onclick="app.finishReview()" id="btn-finish"
+                        class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Finish &amp; Generate PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter bar -->
+            <div class="flex gap-2 mb-4" id="filter-bar">
+                <button onclick="app.setFilter('all')" class="filter-btn active px-3 py-1 rounded-full text-xs font-medium" data-filter="all">All</button>
+                <button onclick="app.setFilter('pending')" class="filter-btn px-3 py-1 rounded-full text-xs font-medium" data-filter="pending">Needs Review</button>
+                <button onclick="app.setFilter('accepted')" class="filter-btn px-3 py-1 rounded-full text-xs font-medium" data-filter="accepted">Accepted</button>
+                <button onclick="app.setFilter('skipped')" class="filter-btn px-3 py-1 rounded-full text-xs font-medium" data-filter="skipped">Skipped</button>
+                <button onclick="app.setFilter('warnings')" class="filter-btn px-3 py-1 rounded-full text-xs font-medium" data-filter="warnings">Has Warnings</button>
+            </div>
+
+            <!-- Thumbnail strip -->
+            <div class="mb-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+                <div id="thumbnail-strip" class="flex gap-2 overflow-x-auto pb-2"></div>
+            </div>
+
+            <!-- Navigation and action buttons -->
+            <div class="flex gap-2 mb-4">
+                <button onclick="app.prevImage()" id="btn-prev"
+                    class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 bg-white dark:bg-gray-800 dark:text-gray-300">
+                    &larr; Prev
+                </button>
+                <button onclick="app.skipImage()" id="btn-skip"
+                    class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 bg-white dark:bg-gray-800">
+                    Skip
+                </button>
+                <div class="flex-1"></div>
+                <button onclick="app.acceptAndNext()" id="btn-accept"
+                    class="bg-blue-600 text-white px-6 py-2 rounded-md text-sm font-medium hover:bg-blue-700">
+                    Accept &amp; Next &rarr;
+                </button>
+            </div>
+
+            <!-- Main review area -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Left: Image preview -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="image-info" class="text-sm text-gray-600 dark:text-gray-400"></span>
+                        <span id="confidence-badge" class="text-xs font-medium px-2 py-1 rounded-full"></span>
+                    </div>
+                    <div class="bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden flex items-center justify-center" style="min-height: 300px">
+                        <img id="preview-image" class="max-w-full max-h-[500px] object-contain" alt="Current image preview">
+                    </div>
+                    <!-- Warnings banner -->
+                    <div id="warnings-container" class="hidden mt-3"></div>
+                </div>
+
+                <!-- Right: Alt-text editor -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+                    <!-- Detected type badge -->
+                    <div class="flex items-center gap-2 mb-3">
+                        <span id="type-badge" class="text-xs font-medium px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded"></span>
+                        <span id="generating-spinner" class="hidden text-xs text-blue-600 flex items-center gap-1">
+                            <svg class="animate-spin w-3 h-3" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                            Generating...
+                        </span>
+                    </div>
+
+                    <!-- Summary field (for /Alt) -->
+                    <div class="mb-3">
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Summary (for screen readers)</label>
+                        <textarea id="summary-field" rows="2"
+                            class="w-full border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                            placeholder="Short summary..."></textarea>
+                    </div>
+
+                    <!-- Full alt-text field (for /ActualText) -->
+                    <div class="mb-3">
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Full Description (for AI/search)</label>
+                        <textarea id="alt-text-field" rows="8"
+                            class="w-full border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm font-mono dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                            placeholder="Detailed alt-text will appear here..."></textarea>
+                    </div>
+
+                    <!-- Chat history (refinement notes) -->
+                    <div id="chat-history" class="hidden mb-3">
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Refinement History</label>
+                        <div id="chat-messages" class="bg-gray-50 dark:bg-gray-900 rounded-md p-2 max-h-32 overflow-y-auto text-xs space-y-1"></div>
+                    </div>
+
+                    <!-- Regenerate with notes -->
+                    <div class="mb-4">
+                        <div class="flex gap-2">
+                            <input type="text" id="regen-notes" placeholder="Add context or corrections..."
+                                class="flex-1 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                onkeydown="if(event.key==='Enter') app.regenerate()">
+                            <button onclick="app.regenerate()" id="btn-regenerate"
+                                class="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-3 py-2 rounded-md text-sm font-medium hover:bg-blue-200 dark:hover:bg-blue-900/60 disabled:opacity-50">
+                                Regenerate
+                            </button>
+                        </div>
+                        <div class="flex justify-end mt-2">
+                            <button onclick="app.revertToOriginal()" id="btn-revert"
+                                class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 border border-gray-300 dark:border-gray-600 px-3 py-2 rounded-md">
+                                Revert to Original
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 4: Download -->
+        <div id="screen-download" class="screen hidden">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">Download Accessible PDF</h2>
+
+                <!-- Unresolved warnings alert -->
+                <div id="unresolved-warnings" class="hidden bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded-lg p-3 mb-4 text-sm text-amber-700 dark:text-amber-400"></div>
+
+                <!-- Summary table -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden mb-6">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 dark:bg-gray-700 border-b dark:border-gray-600">
+                            <tr>
+                                <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Image</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Page</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Status</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Alt-Text Preview</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="summary-table-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="app.downloadPdf()" id="btn-download"
+                        class="bg-green-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-green-700 disabled:opacity-50">
+                        Download Accessible PDF
+                    </button>
+                    <button onclick="app.startOver()"
+                        class="border border-gray-300 dark:border-gray-600 px-6 py-3 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+                        Start Over
+                    </button>
+                </div>
+
+                <div id="download-status" class="hidden mt-4 text-sm"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+flask==3.1.0
+PyMuPDF==1.25.3
+pikepdf==9.4.2
+anthropic==0.42.0
+Pillow==11.1.0
+python-dotenv==1.0.1
+gunicorn==23.0.0
